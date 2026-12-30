@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mini Compiler · Assignment 1</title>
+  <title>Mini Compiler · Compiler Construction</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <main class="page-shell">
     <header class="page-header">
-      <p class="eyebrow">Compiler Construction · Assignment 1</p>
+      <p class="eyebrow">Compiler Construction · Mini Compiler</p>
       <h1>Mini Compiler</h1>
-      <p class="intro">Enter a declaration or assignment to follow it through the first three compiler phases.</p>
+      <p class="intro">Enter a declaration or assignment to follow it through the compiler pipeline.</p>
     </header>
 
     <section class="panel input-panel" aria-labelledby="source-title">
@@ -88,10 +88,102 @@
             </div>
           {% endif %}
         </section>
+
+        {% if parsing_table %}
+          <section class="panel phase-panel" aria-labelledby="sets-title">
+            <div class="phase-heading">
+              <span class="phase-number">04</span>
+              <div><p class="eyebrow">Phase 4</p><h2 id="sets-title">FIRST &amp; FOLLOW</h2></div>
+            </div>
+            <p class="grammar-note">Hand-computed sets for the four non-terminals in the Assignment 2 grammar.</p>
+            <div class="table-wrap">
+              <table class="sets-table">
+                <thead><tr><th scope="col">Non-terminal</th><th scope="col">FIRST</th><th scope="col">FOLLOW</th></tr></thead>
+                <tbody>
+                  {% for item in sets %}
+                    <tr><th scope="row"><code>{{ item.symbol }}</code></th><td>{ {{ item.first|join(', ') }} }</td><td>{ {{ item.follow|join(', ') }} }</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            <details class="grammar-details">
+              <summary>Grammar used</summary>
+              <pre>decl → type id = expr ; decl | id = expr ; decl | ε
+expr → term rest
+rest → op expr | ε
+term → id | number | ( expr ) | + term | - term
+op → + | - | * | / | % | == | != | &lt; | &gt; | &lt;= | &gt;=</pre>
+            </details>
+          </section>
+
+          <section class="panel phase-panel" aria-labelledby="ll1-title">
+            <div class="phase-heading">
+              <span class="phase-number">05</span>
+              <div><p class="eyebrow">Phase 5</p><h2 id="ll1-title">LL(1) Parsing</h2></div>
+            </div>
+            <h3 class="subheading">Predictive parsing table</h3>
+            <div class="table-wrap parsing-grid-wrap">
+              <table class="parsing-grid">
+                <thead><tr><th scope="col">N / lookahead</th>{% for column in parsing_table.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+                <tbody>
+                  {% for row in parsing_table.rows %}
+                    <tr><th scope="row">{{ row.symbol }}</th>{% for column in parsing_table.columns %}<td>{{ row.cells.get(column, '') }}</td>{% endfor %}</tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% if syntax_result.success %}
+              <h3 class="subheading trace-heading">LL(1) parse trace</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th scope="col">Step</th><th scope="col">Stack</th><th scope="col">Remaining input</th><th scope="col">Action</th></tr></thead>
+                  <tbody>{% for row in predictive_trace %}<tr><td>{{ row.step }}</td><td><code>{{ row.stack }}</code></td><td><code>{{ row.remaining }}</code></td><td>{{ row.action }}</td></tr>{% endfor %}</tbody>
+                </table>
+              </div>
+            {% else %}
+              <p class="phase-note">The parse trace is hidden because syntax analysis failed.</p>
+            {% endif %}
+          </section>
+
+          {% if syntax_result.success %}
+            <section class="panel phase-panel" aria-labelledby="shift-reduce-title">
+              <div class="phase-heading">
+                <span class="phase-number">06</span>
+                <div><p class="eyebrow">Phase 6</p><h2 id="shift-reduce-title">Shift-Reduce Parsing</h2></div>
+              </div>
+              <p class="grammar-note">Each right-hand expression is reduced bottom-up; multiplication and division bind before addition and subtraction.</p>
+              {% for trace in reduction_traces %}
+                <h3 class="subheading">{{ trace.title }}</h3>
+                <div class="table-wrap trace-block">
+                  <table>
+                    <thead><tr><th scope="col">Step</th><th scope="col">Stack</th><th scope="col">Remaining input</th><th scope="col">Action</th></tr></thead>
+                    <tbody>{% for row in trace.rows %}<tr><td>{{ row.step }}</td><td><code>{{ row.stack }}</code></td><td><code>{{ row.remaining }}</code></td><td>{{ row.action }}</td></tr>{% endfor %}</tbody>
+                  </table>
+                </div>
+              {% endfor %}
+            </section>
+
+            <section class="panel phase-panel" aria-labelledby="tac-title">
+              <div class="phase-heading">
+                <span class="phase-number">07</span>
+                <div><p class="eyebrow">Phase 7</p><h2 id="tac-title">Three-Address Code</h2></div>
+              </div>
+              <ol class="code-list">{% for line in tac %}<li><code>{{ line }}</code></li>{% endfor %}</ol>
+            </section>
+
+            <section class="panel phase-panel" aria-labelledby="target-title">
+              <div class="phase-heading">
+                <span class="phase-number">08</span>
+                <div><p class="eyebrow">Phase 8</p><h2 id="target-title">Target Code</h2></div>
+              </div>
+              <ol class="code-list">{% for line in target_code %}<li><code>{{ line }}</code></li>{% endfor %}</ol>
+            </section>
+          {% endif %}
+        {% endif %}
       {% endif %}
     {% endif %}
 
-    <footer>Mini Compiler · Phases 1–3</footer>
+    <footer>Mini Compiler · Phases 1–8</footer>
   </main>
 </body>
 </html>
